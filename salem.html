@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>جهاز ذكي - بث كاميرا مباشر عالي الجودة</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo&display=swap');
+
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #264653, #2a9d8f);
+      font-family: 'Cairo', sans-serif;
+      color: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-weight: 700;
+      text-shadow: 0 0 6px #94d2bd;
+    }
+
+    #time {
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-shadow: 0 0 8px #94d2bdbb;
+    }
+
+    video {
+      border-radius: 20px;
+      box-shadow: 0 0 25px #2a9d8fcc;
+      max-width: 90vw;
+      max-height: 60vh;
+      background: black;
+      transition: box-shadow 0.3s ease;
+    }
+
+    video.fullscreen {
+      width: 100vw !important;
+      height: 100vh !important;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .controls {
+      margin-top: 20px;
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button, select {
+      background: #94d2bd;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #264653;
+      box-shadow: 0 0 10px #94d2bdbb;
+      transition: background-color 0.25s ease;
+      min-width: 140px;
+      user-select: none;
+    }
+
+    button:hover, select:hover {
+      background: #7bc8ad;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    @media (max-width: 600px) {
+      video {
+        max-height: 50vh;
+      }
+      button, select {
+        min-width: 120px;
+        padding: 10px 15px;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>بث مباشر</h1>
+  <video id="video" autoplay playsinline></video>
+
+  <div class="controls">
+    <button id="toggleBtn">تشغيل الكاميرا</button>
+
+    <select id="qualitySelect" disabled>
+      <option value="default" selected>اختر جودة الفيديو</option>
+      <option value="480">480p (SD)</option>
+      <option value="720">720p (HD)</option>
+      <option value="1080">1080p (Full HD)</option>
+      <option value="2160">2160p (4K)</option>
+    </select>
+
+    <button id="fullscreenBtn" disabled>تكبير الشاشة</button>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const qualitySelect = document.getElementById('qualitySelect');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    let stream = null;
+
+    async function startCamera(quality) {
+      let constraints = {
+        video: {
+          width: { ideal: quality },
+          height: { ideal: quality * 9 / 16 },
+          facingMode: "environment"
+        },
+        audio: false
+      };
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = stream;
+        toggleBtn.textContent = 'إيقاف الكاميرا';
+        qualitySelect.disabled = false;
+        fullscreenBtn.disabled = false;
+      } catch (error) {
+        alert('فشل تشغيل الكاميرا: ' + error.message);
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+        stream = null;
+        toggleBtn.textContent = 'تشغيل الكاميرا';
+        qualitySelect.disabled = true;
+        fullscreenBtn.disabled = true;
+      }
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      if (stream) {
+        stopCamera();
+      } else {
+        let selectedQuality = parseInt(qualitySelect.value) || 1080;
+        startCamera(selectedQuality);
+      }
+    });
+
+    qualitySelect.addEventListener('change', () => {
+      if (stream) {
+        stopCamera();
+        let selectedQuality = parseInt(qualitySelect.value) || 1080;
+        startCamera(selectedQuality);
+      }
+    });
+
+    fullscreenBtn.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        video.requestFullscreen().catch(err => {
+          alert(`خطأ في تكبير الشاشة: ${err.message}`);
+        });
+        video.classList.add('fullscreen');
+      } else {
+        document.exitFullscreen();
+        video.classList.remove('fullscreen');
+      }
+    });
+  </script>
+
+</body>
+</html>
